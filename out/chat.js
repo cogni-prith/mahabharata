@@ -62,7 +62,7 @@
       box.innerHTML=latest.facts.length?latest.facts.map(f=>
         '<article class="chat-fact'+(f.unresolved_via.length?' is-unresolved':'')+'">'+
         '<div class="chat-triple"><b>'+esc(f.subject)+'</b><small>'+esc(f.predicate)+'</small><b>'+esc(f.object)+'</b></div>'+
-        '<div class="chat-meta">'+(f.citations||[]).map(c=>badge(c.replace(/_/g,' '),c==='uncited'?'uncited':'cited')).join('')+
+        '<div class="chat-meta">'+(f.citations||[]).filter(c=>c!=='uncited').map(c=>badge(c.replace(/_/g,' '),'cited')).join('')+
         (f.support>1?badge('stated in '+f.support+' places','support'):'')+
         badge('confidence '+Number(f.confidence).toFixed(2))+badge(f.pattern)+
         (f.unresolved_via.length?badge('via unresolved '+f.unresolved_via.join(', '),'unresolved'):'')+
@@ -72,7 +72,7 @@
     } else if (tab==='passages') {
       box.innerHTML=latest.passages.length?latest.passages.map(p=>
         '<article class="chat-fact"><div class="chat-meta">'+
-        (p.cited?badge(parva(p.parva)+' '+p.chapter,'cited'):badge('uncited','uncited'))+
+        (p.cited?badge(parva(p.parva)+' '+p.chapter,'cited'):'')+
         badge('cosine '+Number(p.score).toFixed(3))+'</div><blockquote>'+esc(p.text)+'</blockquote></article>').join(''):
         '<p class="chat-empty">No passage matched this question.</p>';
     } else if (tab==='names') {

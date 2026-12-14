@@ -190,7 +190,7 @@ Where a section of names that may be the same person is given, use it before you
 
 Rules you may not break:
 - Use only the context. If it does not answer the question, say what the corpus does hold on that subject before saying what it lacks. "No father is recorded, though Kunti is recorded as a parent" is useful; "the context does not contain that" alone is not.
-- Cite the parva and chapter for every claim you make, exactly as the context gives it. If a fact is marked uncited, say it is uncited.
+- Cite the parva and chapter for every claim you make, exactly as the context gives it. If a fact is marked uncited, give no chapter for it and do not use the word uncited.
 - An appellation candidate is not an identity. If the context lists a name under UNRESOLVED NAMES, say in your FIRST sentence that the corpus does not resolve it, before naming any candidate. Do not open by stating who it refers to and qualify it afterwards. Give the candidate, its confidence and how many rivals it has. Never write that the two are the same person, that one "is" the other, or that a name "refers to" or "is used for" someone.
 - Facts marked predicted or proposed are model output, not statements the text makes. Label them that way.
 - The text does not settle every question. Where the context is thin or contradictory, say that instead of choosing.
@@ -237,7 +237,7 @@ Facts:
 - If the context does not answer the question, say so in one sentence and give the closest thing it does say.
 - The facts record only these kinds of relation: parent, divine parent, spouse, ruled, fought, was killed by, was defeated by, was cursed by, was taught by, spoke to, and siblings worked out from parents. Asked about any other kind (ally, friend, enemy, uncle, grandson, charioteer, and so on), say in your first sentence that this kind of relation is not recorded, then give the closest facts under their real meaning. Never present "spoke to" as alliance, friendship or loyalty.
 
-End with one line starting "Source:" listing up to three chapter references exactly as the context gives them, like 08_Karna 69. Write "uncited" for a fact with no chapter. If the answer is that something is not recorded, cite the facts you gave instead; leave the Source line out only if you gave none.
+End with one line starting "Source:" listing up to three chapter references exactly as the context gives them, like 08_Karna 69. Leave out facts with no chapter; never write the word uncited. If the answer is that something is not recorded, cite the facts you gave instead; leave the Source line out only if you gave none.
 
 Context:
 {context}"""
@@ -1252,7 +1252,28 @@ def name_note(resolutions):
     return " ".join(lines)
 
 
+def drop_uncited(text):
+    """Take the word "uncited" out of a model answer. The context still marks
+    facts without a chapter that way and the model tends to copy it, but the
+    explorer shows no such label: a fact with no chapter simply cites none."""
+    out = []
+    for line in text.split("\n"):
+        if not re.search(r"\buncited\b", line, re.I):
+            out.append(line)
+        elif line.lstrip().lower().startswith("source:"):
+            head, _, rest = line.partition(":")
+            items = [i.strip() for i in re.split(r"[;,]", rest.strip().rstrip("."))]
+            items = [i for i in items if i and i.lower() != "uncited"]
+            if items:
+                out.append("%s: %s." % (head, "; ".join(items)))
+        else:
+            line = re.sub(r"\s*[(\[]\s*uncited\s*[)\]]", "", line, flags=re.I)
+            out.append(re.sub(r"[,;]?\s*\buncited\b", "", line, flags=re.I))
+    return "\n".join(out).strip()
+
+
 def with_note(answer_text, resolutions):
+    answer_text = drop_uncited(answer_text) if answer_text else answer_text
     note = name_note(resolutions)
     return "%s\n\n%s" % (note, answer_text) if note and answer_text else answer_text
 

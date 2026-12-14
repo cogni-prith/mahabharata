@@ -27,7 +27,7 @@
   const multipleSlayers = f => new Set(core.displayEdges(core.adj[f].filter(i=>K.edges[i][0]===f && K.relations[K.edges[i][1]]==='slainBy'),f).map(i=>K.edges[i][2])).size > 1;
   const deathCaveat = 'Names used in separate source accounts, not verified distinct killers. Read the passages before interpreting the relationship.';
   const label = (e, f = focus) => K.relations[e[1]]==='slainBy' && e[0]===f && multipleSlayers(f) ? 'slaying accounts' : (core.words[K.relations[e[1]]] || [K.relations[e[1]], K.relations[e[1]]])[e[0] === f ? 0 : 1];
-  const citations = e => e[5] ? esc(e[3].replace(/_/g, " ")) : badge("uncited");
+  const citations = e => e[5] ? esc(e[3].replace(/_/g, " ")) : "";
   const textEdges = () => core.adj[focus];
   function say(s) {$("message").textContent = s || "";}
   function dedupEdges(indexes) {
@@ -37,7 +37,7 @@
   }
   function sourcePassage(p) {
     return '<blockquote>'+esc(p.text)+'</blockquote><p class="source-citation">'+esc(p.parva.replace(/_/g,' '))+
-      (p.cited?' / '+p.chapter+' '+badge('cited'):' '+badge('uncited'))+' &middot; sentence '+p.sentence_id+'</p>';
+      (p.cited?' / '+p.chapter+' '+badge('cited'):'')+' &middot; sentence '+p.sentence_id+'</p>';
   }
   function sourceKinship() {
     const groups=new Map(), parents=['bornTo','hasBiologicalParent','hasFosterParent','hasLegalParent','hasDivineProgenitor'];
@@ -93,7 +93,7 @@
     if(passages.length){
       html+='<div class="source-matches"><h3>From the source text '+badge('source search','vector')+'</h3>';
       const show=p=>'<article class="source-passage">'+(p.teacher?'<p class="source-binding">'+esc(p.teacher)+' &rarr; taught &rarr; '+esc(p.student)+' '+badge(p.in_training_graph?'also in graph':'not in trained graph','vector')+'</p>':p.parentage_unspecified?'<p class="source-binding">'+esc(p.subject)+' &rarr; parentage &rarr; '+esc(p.object)+' '+badge('kind unspecified','vector')+'</p>':'')+
-        '<blockquote>'+esc(p.text)+'</blockquote><p class="source-citation">'+esc(p.parva.replace(/_/g,' '))+(p.cited?' / '+p.chapter+' '+badge('cited'): ' '+badge('uncited'))+' &middot; sentence '+p.sentence_id+'</p></article>';
+        '<blockquote>'+esc(p.text)+'</blockquote><p class="source-citation">'+esc(p.parva.replace(/_/g,' '))+(p.cited?' / '+p.chapter+' '+badge('cited'): '')+' &middot; sentence '+p.sentence_id+'</p></article>';
       html+=show(passages[0]);
       if(passages.length>1)html+='<details><summary>'+(passages.length-1)+' more source passages</summary>'+passages.slice(1).map(show).join('')+'</details>';
       html+='<p class="result-note">Names retain their source spelling. Appellations such as Bhargava are not silently merged with another person. A source match is not an embedding prediction.</p></div>';
@@ -120,9 +120,9 @@
       column.forEach(g=>{nodes+='<text class="fan-heading" x="'+(side?x+chip:x)+'" y="'+(y+13)+'" text-anchor="'+(side?'end':'start')+'" fill="'+g.family.color+'">'+esc(g.title.toUpperCase())+(g.total>g.edges.length?' '+g.edges.length+'/'+g.total:'')+'</text>';y+=30;
         g.edges.forEach(link=>{const color=g.family.color,e=link.edge===undefined?null:K.edges[link.edge];
           paths+='<path class="fan-edge'+(e?'':' source-parentage')+'" '+(e?'data-edge="'+link.edge+'"':'')+' d="M '+centerX+' '+cy+' C '+(centerX+(edgeX-centerX)*.4)+' '+cy+', '+(centerX+(edgeX-centerX)*.6)+' '+(y+10)+', '+edgeX+' '+(y+10)+'" stroke="'+color+'" fill="none"/>';
-          const title=e?K.entities[e[0]]+' '+K.relations[e[1]]+' '+K.entities[e[2]]+'; '+(e[5]?e[3]:'uncited'):link.title+': '+link.name+'; source parentage, kind unspecified';
+          const title=e?K.entities[e[0]]+' '+K.relations[e[1]]+' '+K.entities[e[2]]+(e[5]?'; '+e[3]:''):link.title+': '+link.name+'; source parentage, kind unspecified';
           nodes+='<g class="fan-node" '+(link.peer===null?'':'data-entity="'+link.peer+'" tabindex="0" role="button" aria-label="Explore '+esc(link.name)+'"')+'><title>'+esc(title)+'</title><rect x="'+x+'" y="'+y+'" width="'+chip+'" height="'+(link.cited?21:33)+'" rx="2" fill="#fff" stroke="#d8dfdc"/><text x="'+(x+8)+'" y="'+(y+14)+'" font-size="'+labelSize(link.name,11,chip-16)+'" fill="#34463d">'+esc(link.name)+'</text></g>';
-          if(!link.cited)nodes+='<text x="'+(x+8)+'" y="'+(y+28)+'" font-size="9" fill="#a54e50">uncited</text>';
+          
           y+=link.cited?26:38;});y+=18;});});
     const svg=$("graph");svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.width=W+'px';svg.style.height=H+'px';
     svg.innerHTML=paths+nodes+'<g class="fan-focus"><rect x="'+(cx-rootWidth/2)+'" y="'+(cy-25)+'" width="'+rootWidth+'" height="50" rx="3" fill="#233d32"/><text x="'+cx+'" y="'+(cy-3)+'" text-anchor="middle" font-size="'+labelSize(K.entities[focus],16,rootWidth-16)+'" fill="white">'+esc(K.entities[focus])+'</text><text x="'+cx+'" y="'+(cy+15)+'" text-anchor="middle" font-size="9" fill="#c9d7cc">SELECTED ENTITY</text></g>';
@@ -145,7 +145,7 @@
     if(detail==="relations") {
       const groups=new Map();
       dedupEdges(es).forEach(i=>{const e=K.edges[i],w=label(e);if(!groups.has(w))groups.set(w,[]);groups.get(w).push(i);});
-      const row=i=>{const e=K.edges[i];return '<div class="relation-item">'+entity(other(e))+'<button class="evidence-link" data-evidence="'+i+'" aria-label="Read evidence for '+esc(K.entities[other(e)])+'" title="Read source evidence">'+(e[5]?icon('book-open'):badge('uncited'))+'</button></div>';};
+      const row=i=>{const e=K.edges[i];return '<div class="relation-item">'+entity(other(e))+'<button class="evidence-link" data-evidence="'+i+'" aria-label="Read evidence for '+esc(K.entities[other(e)])+'" title="Read source evidence">'+icon('book-open')+'</button></div>';};
       const kin=sourceKinship();
       const kinHTML=kin.length?'<section class="relation-group source-kinship" style="--family:#287259"><h3>KINSHIP <span>source passages</span></h3>'+kin.map(g=>'<div class="parentage-item"><span class="parentage-role">'+esc(g.title)+'</span> '+(g.peer===null?esc(g.name):entity(g.peer))+'<details><summary>'+g.sources.length+' source passage'+(g.sources.length===1?'':'s')+'</summary>'+g.sources.map(sourcePassage).join('')+'</details></div>').join('')+'<p class="result-note">Parentage is stated; biological or adoptive status is unspecified in these passages.</p></section>':'';
       $("detail-panel").innerHTML=kinHTML+([...groups].sort((a,b)=>FAMILIES.indexOf(family(K.edges[a[1][0]]))-FAMILIES.indexOf(family(K.edges[b[1][0]]))).map(([w,list])=>'<section class="relation-group" style="--family:'+family(K.edges[list[0]]).color+'"><h3>'+esc(w.toUpperCase())+'<span>'+list.length+'</span></h3>'+(w==='slaying accounts'?'<p class="result-note">'+deathCaveat+'</p>':'')+list.slice(0,6).map(row).join('')+(list.length>6?'<details class="more-relations"><summary>'+(list.length-6)+' more connections</summary>'+list.slice(6).map(row).join('')+'</details>':'')+(w==='slain by'?deathNames():'')+'</section>').join('')||'<p class="empty">No extracted relations.</p>');
@@ -156,12 +156,12 @@
       const indexes=selectedEdge===null?dedupEdges(es):[selectedEdge];
       let html=selectedEdge===null?'<p class="result-note">Full source passages for the extracted relationships.</p>':'<button class="quiet-button" id="all-evidence">All passages for '+esc(name)+'</button>';
       indexes.forEach(i=>{const e=K.edges[i], key=e.slice(0,3).join(':'), rows=window.KGEvidence?.[key]||[{text:e[6],parva:e[3],chapter:null,cited:!!e[5],confidence:e[7],depth:e[8],preview:true}];
-        rows.forEach(r=>{html+='<article class="evidence-block"><div class="evidence-title">'+esc(r.preview?e[3]:r.parva.replace(/_/g,' ')+(r.cited?' / '+r.chapter:''))+(r.cited?badge('cited'):badge('uncited'))+'</div><p class="evidence-triple">'+esc(K.entities[e[0]]+' '+K.relations[e[1]]+' '+K.entities[e[2]])+'</p><blockquote>'+esc(r.text||'No passage text available.')+'</blockquote><p class="evidence-meta">Extraction score '+Number(r.confidence).toFixed(2)+' &middot; telling depth '+r.depth+(r.preview?' &middot; stored preview':' &middot; sentence '+r.sentence_id)+'</p></article>';});});
+        rows.forEach(r=>{html+='<article class="evidence-block"><div class="evidence-title">'+esc(r.preview?e[3]:r.parva.replace(/_/g,' ')+(r.cited?' / '+r.chapter:''))+(r.cited?badge('cited'):'')+'</div><p class="evidence-triple">'+esc(K.entities[e[0]]+' '+K.relations[e[1]]+' '+K.entities[e[2]])+'</p><blockquote>'+esc(r.text||'No passage text available.')+'</blockquote><p class="evidence-meta">Extraction score '+Number(r.confidence).toFixed(2)+' &middot; telling depth '+r.depth+(r.preview?' &middot; stored preview':' &middot; sentence '+r.sentence_id)+'</p></article>';});});
       $("detail-panel").innerHTML=html;
     }
-    if(usage) $("detail-panel").insertAdjacentHTML('afterbegin','<details class="source-usage"><summary>Name usage in the source</summary><blockquote>'+esc(usage.evidence)+'</blockquote><p>'+esc(usage.parva.replace(/_/g,' '))+(usage.cited?' / '+usage.chapter+' '+badge('cited'):' '+badge('uncited'))+'</p></details>');
+    if(usage) $("detail-panel").insertAdjacentHTML('afterbegin','<details class="source-usage"><summary>Name usage in the source</summary><blockquote>'+esc(usage.evidence)+'</blockquote><p>'+esc(usage.parva.replace(/_/g,' '))+(usage.cited?' / '+usage.chapter+' '+badge('cited'):'')+'</p></details>');
     const held=K.review?.withheld.filter(r=>!r.parentage_unspecified&&(r.subject===name||r.object===name))||[];
-    if(held.length) $("detail-panel").insertAdjacentHTML('beforeend','<details class="withheld-links"><summary>'+held.length+' withheld extraction records</summary>'+held.map(r=>'<article><p>'+badge('withheld','uncited')+' '+esc(r.subject+' / '+r.predicate+' / '+r.object)+'</p><p>'+esc(r.reason)+'</p><blockquote>'+esc(r.text)+'</blockquote><p>'+esc(r.parva.replace(/_/g,' '))+(r.cited&&r.chapter!==null?' / '+r.chapter:' '+badge('uncited'))+'</p></article>').join('')+'</details>');
+    if(held.length) $("detail-panel").insertAdjacentHTML('beforeend','<details class="withheld-links"><summary>'+held.length+' withheld extraction records</summary>'+held.map(r=>'<article><p>'+badge('withheld','uncited')+' '+esc(r.subject+' / '+r.predicate+' / '+r.object)+'</p><p>'+esc(r.reason)+'</p><blockquote>'+esc(r.text)+'</blockquote><p>'+esc(r.parva.replace(/_/g,' '))+(r.cited&&r.chapter!==null?' / '+r.chapter:'')+'</p></article>').join('')+'</details>');
     icons();
   }
   function edgeRow(i,n,from=focus) {
@@ -186,14 +186,14 @@
       const blocked=K.entities[focus]==='Abhimanyu'&&relation==='slainBy'&&direction==='s';
       const ranking=blocked?[]:core.predict(focus,relation,direction).filter(([j])=>!$("novel-only").checked||!existing.has(j));
       title=direction==='s'?K.entities[focus]+' '+relation+' ?':'? '+relation+' '+K.entities[focus];kind="LINK PREDICTION";heads=['Rank','Candidate','RotatE score','Status'];
-      note=blocked?'A single slayer is not selected for this contested event.':'All '+core.N+' candidates scored in learned vector space. Higher scores rank first. Predictions are uncited hypotheses.'+(K.review&&!K.review.stats.model_graph_matches_review?' The bundled model graph differs from this display; predictions may reproduce withdrawn links.':'');
-      tableRows=ranking.map(([j,s],n)=>({entity:j,score:s,kind:'predicted',cited:false,html:'<tr><td>'+(n+1)+'</td><td>'+entity(j)+'</td><td class="score">'+s.toFixed(3)+'</td><td>'+badge('predicted')+badge('uncited')+(existing.has(j)?' '+badge('in graph','vector'):'')+'</td></tr>'}));
+      note=blocked?'A single slayer is not selected for this contested event.':'All '+core.N+' candidates scored in learned vector space. Higher scores rank first. Predictions are hypotheses, not facts read from the text.'+(K.review&&!K.review.stats.model_graph_matches_review?' The bundled model graph differs from this display; predictions may reproduce withdrawn links.':'');
+      tableRows=ranking.map(([j,s],n)=>({entity:j,score:s,kind:'predicted',cited:false,html:'<tr><td>'+(n+1)+'</td><td>'+entity(j)+'</td><td class="score">'+s.toFixed(3)+'</td><td>'+badge('predicted')+(existing.has(j)?' '+badge('in graph','vector'):'')+'</td></tr>'}));
     } else {
       const analogy=result.kind==='analogy',ranking=analogy?result.ranking:core.nearest(core.vec(focus),[focus]);
       const ns=new Set(textEdges().map(i=>other(K.edges[i])));
       title=analogy?$("q").value:"Similar to "+K.entities[focus];kind=analogy?"VECTOR ARITHMETIC":"VECTOR SIMILARITY";heads=['Rank','Entity','Cosine similarity','Connection'];
-      note=(analogy?'Analogy candidates are predicted and uncited; this model has not established the proposed analogy.':'Ranked by cosine similarity in '+core.D/2+' complex dimensions. UMAP coordinates are used only for the projection.')+(K.review&&!K.review.stats.model_graph_matches_review?' The bundled model graph differs from this display.':'');
-      tableRows=ranking.map(([j,s],n)=>({entity:j,score:s,kind:analogy?'predicted':'similarity',cited:false,html:'<tr><td>'+(n+1)+'</td><td>'+entity(j)+'</td><td class="score">'+s.toFixed(4)+'<div class="match-bar"><i style="width:'+Math.max(0,Math.min(100,s*100))+'%"></i></div></td><td>'+(analogy?badge('predicted')+badge('uncited'):ns.has(j)?badge('also in graph'):badge('vector only','vector'))+'</td></tr>'}));
+      note=(analogy?'Analogy candidates are predictions; this model has not established the proposed analogy.':'Ranked by cosine similarity in '+core.D/2+' complex dimensions. UMAP coordinates are used only for the projection.')+(K.review&&!K.review.stats.model_graph_matches_review?' The bundled model graph differs from this display.':'');
+      tableRows=ranking.map(([j,s],n)=>({entity:j,score:s,kind:analogy?'predicted':'similarity',cited:false,html:'<tr><td>'+(n+1)+'</td><td>'+entity(j)+'</td><td class="score">'+s.toFixed(4)+'<div class="match-bar"><i style="width:'+Math.max(0,Math.min(100,s*100))+'%"></i></div></td><td>'+(analogy?badge('predicted'):ns.has(j)?badge('also in graph'):badge('vector only','vector'))+'</td></tr>'}));
     }
     $("result-title").textContent=title;$("result-kind").textContent=kind;$("result-note").textContent=note;
     $("result-head").innerHTML='<tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr>';

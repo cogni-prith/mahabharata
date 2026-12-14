@@ -127,7 +127,7 @@ def main():
         uncited_subject = page.evaluate("() => {const k=MBHExplorer.core.data; return k.entities[k.edges.find(e=>!e[5])[0]];}")
         query(uncited_subject)
         page.locator('#all-connections').click()
-        assert "uncited" in page.locator("#graph").text_content()
+        assert "uncited" not in page.locator("#graph").text_content()
         query("Who fought Bhishma?")
         assert page.locator("#entity-name").inner_text() == "Bhishma"
         assert page.locator("#results tr").count() > 0
@@ -144,7 +144,7 @@ def main():
         query("Duryodhana foughtWith ?")
         page.locator("#tab-predictions").click()
         assert page.locator("#results .predicted").count() == 12
-        assert page.locator("#results .uncited").count() == 12
+        assert page.locator("#results .uncited").count() == 0
         page.locator("#more-results").click()
         assert page.locator("#results tr").count() == 37
         query("Arjuna - Kunti + Gandhari")

@@ -37,7 +37,7 @@
   const checkedOnly=f=>badge('model-read, not in the table','checked')+modelRead(f);
   function cites(e) {
     const chk=showChecked&&e.checked&&e.checked.length?e.checked.map(modelRead).join(''):'';
-    if (!e.text.length) return badge('curated, uncited','uncited')+chk;
+    if (!e.text.length) return badge('curated','uncited')+chk;
     return chk+e.text.flatMap(f=>f.citations.map(c=>c==='uncited'?badge('in the text, no chapter','uncited'):badge(c.replace(/_/g,' '),'cited')))
       .concat(e.text.map(f=>badge(f.predicate+(f.support>1?', stated '+f.support+'x':''),'support'))).join('');
   }
@@ -231,7 +231,7 @@
   }
   function edgeSvg(e,a,b,cls='') {
     const my=(a.y+b.y)/2, model=!e.text.length&&showChecked&&e.checked&&e.checked.length;
-    const kind=e.text.length?' / in the text':e.model?' / model-read, checked, not in the table':model?' / curated, also model-read':' / curated, uncited';
+    const kind=e.text.length?' / in the text':e.model?' / model-read, checked, not in the table':model?' / curated, also model-read':' / curated';
     return '<path class="ledge'+(e.text.length?' is-cited':model||e.model?' is-checked':'')+' '+cls+'" d="M'+a.x+','+(a.y+H/2)+' C'+a.x+','+my+' '+b.x+','+my+' '+b.x+','+(b.y-H/2)+'"><title>'+
       esc(e.parent+' parent of '+e.child+kind)+'</title></path>';
   }

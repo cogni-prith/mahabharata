@@ -8,7 +8,7 @@
   const dot = kind => '<span class="sem-dot" style="background:'+colours[kind]+'"></span>';
   const badge = (s,c='') => '<span class="sem-badge '+c+'">'+esc(s)+'</span>';
   const nodeButton = n => '<button data-sn="'+esc(n.id)+'">'+esc(n.label)+'</button>';
-  const cite = p => '<div class="sem-citation">'+esc(p.parva.replaceAll('_',' '))+(p.cited?' / '+p.chapter:'')+' '+badge(p.cited?'chapter cited':'uncited',p.cited?'':'uncited')+'<span>Sentences '+esc(p.sentence_ids.join(', '))+'</span></div>';
+  const cite = p => '<div class="sem-citation">'+esc(p.parva.replaceAll('_',' '))+(p.cited?' / '+p.chapter:'')+' '+(p.cited?badge('chapter cited'):'')+'<span>Sentences '+esc(p.sentence_ids.join(', '))+'</span></div>';
   let active=false, ready=false, data=null, selected=null, tab='nodes', kind=null, scene=null, map=null, userMode=false;
   let searchController=null, request=0, selectionRequest=0, graphQuery=$('q').value, semanticQuery='war';
   const originalExamples=document.querySelector('.examples').innerHTML;
@@ -46,7 +46,7 @@
     if (tab==='nodes') {
       $('semantic-results').innerHTML=data.nodes.slice(0,4).map(card).join('')+(!kind?'<h3 class="sem-section-label">'+(data.related_places[0]?.basis==='event_proposals'?'Places in event accounts':'Vector-nearest places')+'</h3>'+data.related_places.slice(0,5).map(card).join(''):'')+'<h3 class="sem-section-label">More matches</h3>'+data.nodes.slice(4).map(card).join('');
     } else {
-      $('semantic-results').innerHTML=data.passages.map(p=>'<article class="sem-result"><button data-sp="'+p.id+'">'+esc(p.parva.replaceAll('_',' '))+(p.cited?' / '+p.chapter:'')+'</button><div class="sem-meta">'+badge(p.cited?'chapter cited':'uncited',p.cited?'':'uncited')+'Cosine '+p.score.toFixed(3)+'</div><blockquote>'+esc(p.text.slice(0,340))+(p.text.length>340?'...':'')+'</blockquote></article>').join('');
+      $('semantic-results').innerHTML=data.passages.map(p=>'<article class="sem-result"><button data-sp="'+p.id+'">'+esc(p.parva.replaceAll('_',' '))+(p.cited?' / '+p.chapter:'')+'</button><div class="sem-meta">'+(p.cited?badge('chapter cited'):'')+'Cosine '+p.score.toFixed(3)+'</div><blockquote>'+esc(p.text.slice(0,340))+(p.text.length>340?'...':'')+'</blockquote></article>').join('');
     }
   }
   async function search(query) {
@@ -75,7 +75,7 @@
       const n=await api('/api/node?id='+encodeURIComponent(id));
       if(seq!==selectionRequest) return;
       const names={occurredAt:'location candidate',hasParticipant:'participant candidate',hasTopic:'topic candidate'};
-      $('semantic-inspector').innerHTML='<div class="sem-profile"><div class="sem-meta">'+dot(n.kind)+esc(n.kind)+' '+badge('candidate classification')+'</div><h1>'+esc(n.label)+'</h1><p class="eyebrow">SOURCE EXCERPT</p><blockquote>'+esc(n.description)+'</blockquote>'+(n.description_source?cite(n.description_source):badge('uncited','uncited'))+'<p class="sem-profile-note">'+n.source_count+' source passages. A shared name is not a resolved identity.</p></div>'+
+      $('semantic-inspector').innerHTML='<div class="sem-profile"><div class="sem-meta">'+dot(n.kind)+esc(n.kind)+' '+badge('candidate classification')+'</div><h1>'+esc(n.label)+'</h1><p class="eyebrow">SOURCE EXCERPT</p><blockquote>'+esc(n.description)+'</blockquote>'+(n.description_source?cite(n.description_source):'')+'<p class="sem-profile-note">'+n.source_count+' source passages. A shared name is not a resolved identity.</p></div>'+
         '<details class="sem-evidence"><summary>Source passages ('+n.source_count+')</summary>'+n.passages.map(p=>'<blockquote>'+esc(p.text)+'</blockquote>'+cite(p)).join('')+(n.source_count>n.passages.length?'<p class="sem-profile-note">First '+n.passages.length+' passages shown.</p>':'')+'</details>'+
         '<details class="sem-evidence"><summary>Event-link proposals ('+n.relations.length+')</summary><p class="sem-profile-note">Heuristic candidate scores, not probabilities or verified facts.</p>'+n.relations.map(r=>'<div class="sem-link">'+nodeButton({id:r.subject,label:r.subject_label})+'<small>'+esc(names[r.predicate]||r.predicate)+'</small>'+nodeButton({id:r.object,label:r.object_label})+' '+badge('proposed','proposed')+'<small>Score '+r.score.toFixed(2)+' &middot; <button data-sp="'+r.passage_id+'">Source passage</button></small></div>').join('')+'</details>'+
         '<details class="sem-evidence"><summary>Semantic neighbours</summary>'+n.neighbours.map(r=>'<div class="sem-link">'+nodeButton(r)+'<small>'+esc(r.kind)+' &middot; cosine '+r.score.toFixed(3)+'</small></div>').join('')+'</details>';

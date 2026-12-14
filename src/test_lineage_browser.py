@@ -43,7 +43,7 @@ def main():
         text = page.locator('#lineage-answer').inner_text()
         assert 'parents' in text.lower() and 'Kunti' in text and 'Surya' in text, text
         karna = page.locator('#lineage-answer li', has_text='Surya').first.inner_text()
-        assert 'curated, uncited' in karna, karna
+        assert 'curated' in karna and 'uncited' not in karna, karna
         kunti = page.locator('#lineage-answer li', has=page.locator('[data-lineage-node="Kunti"]')).first.inner_text()
         assert 'bornTo' in kunti and 'curated' not in kunti, kunti
 
